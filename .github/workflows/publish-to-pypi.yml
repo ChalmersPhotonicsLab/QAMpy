@@ -1,0 +1,78 @@
+# .github/workflows/release.yml
+# Triggered by pushing a version tag, e.g.  git tag v0.1.0 && git push origin v0.1.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:        # allows manual runs (builds only, publish is skipped)
+
+jobs:
+  # ---------------------------------------------------------------- sdist
+  build_sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pipx run build --sdist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+
+  # ----------------------------------------------- Windows + Linux wheels
+  # Delete this whole job for an sdist-only release.
+  build_wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pypa/cibuildwheel@v3   # builds one wheel per supported CPython
+        env:
+          CIBW_ARCHS_WINDOWS: AMD64  # add "ARM64" if you need it
+          CIBW_ARCHS_LINUX: x86_64   # add "aarch64" (needs QEMU) if you need it
+          # On Linux this builds manylinux wheels (Ubuntu, Debian, Fedora, ...).
+          # musllinux (Alpine) is skipped; remove this line to build it too.
+          CIBW_SKIP: "*-musllinux_*"
+          # Optional: limit Python versions, otherwise taken from requires-python
+          # CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-*"
+          # Optional: run your tests against each built wheel
+          # CIBW_TEST_REQUIRES: pytest
+          # CIBW_TEST_COMMAND: pytest {project}/tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}   # unique name per OS
+          path: wheelhouse/*.whl
+
+  # -------------------------------------------------------------- publish
+  publish:
+    needs: [build_sdist, build_wheels]    # -> [build_sdist] for sdist-only
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: pypi                     # must match the PyPI trusted publisher
+    permissions:
+      id-token: write                     # required for Trusted Publishing
+      contents: write                     # required for the GitHub Release step
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        # For a TestPyPI dry run, add:
+        # with:
+        #   repository-url: https://test.pypi.org/legacy/
+
+      - name: Attach files to a GitHub Release (optional)
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
