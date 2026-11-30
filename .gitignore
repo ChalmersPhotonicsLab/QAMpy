@@ -41,3 +41,6 @@ equaliser_cython.c*
 *.iws
 
 /Scripts/Notebooks/Demo of transmitter impairment simulation - constant ASE noise model.ipynb
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
