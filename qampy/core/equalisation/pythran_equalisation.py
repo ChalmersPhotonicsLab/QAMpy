@@ -128,28 +128,16 @@ def dd_data_error_real(Xest, symbs, i):
 #pythran export train_equaliser(complex128[][], int, int, int, float64, complex128[][][], int[], bool, complex128[][], str)
 #pythran export train_equaliser(complex64[][], int, int, int, float32, complex64[][][], int[], bool, complex64[][], str)
 def train_equaliser(E, TrSyms, Niter, os, mu, wx, modes, adaptive, symbols,  method):
-    if method == "mcma":
-        errorfct = mcma_error
-    elif method == "sgncma":
-        errorfct = cma_error
-    elif method == "cma2":
-        errorfct = cma2_error
-    elif method == "cma":
-        errorfct = cma_error
-    elif method == "sbd":
-        errorfct = sbd_error
-    elif method == "rde":
-        errorfct = rde_error
-    elif method == "mrde":
-        errorfct = mrde_error
-    elif method == "mddma":
-        errorfct = mddma_error
-    elif method == "dd":
-        errorfct = ddlms_error
-    elif method == "sbd_data":
-        errorfct = sbd_data_error
-    else:
+    # Dispatch via an integer code instead of storing the error function in a
+    # variable or dict: pythran 0.19 drops an alternative from the resulting
+    # function variant. With a variable this fails to compile ("consistent
+    # assign"); with a dict it compiles but calls the wrong function for
+    # "sbd_data".
+    codes = {"mcma": 0, "sgncma": 1, "cma": 1, "cma2": 2, "sbd": 3,
+             "rde": 4, "mrde": 5, "mddma": 6, "dd": 7, "sbd_data": 8}
+    if method not in codes:
         raise ValueError("Unknown method %s"%method)
+    code = codes[method]
     nmodes = E.shape[0]
     ntaps = wx.shape[-1]
     assert symbols.shape[0] == nmodes, "symbols must be at least size of modes"
@@ -165,7 +153,7 @@ def train_equaliser(E, TrSyms, Niter, os, mu, wx, modes, adaptive, symbols,  met
             for i in range(TrSyms):
                 X = E[:, i * os:i * os + ntaps]
                 Xest = apply_filter(X,  wx[mode])
-                err[mode, it*TrSyms+i] = errorfct(Xest, symbols[mode], i)
+                err[mode, it*TrSyms+i] = _complex_error(code, Xest, symbols[mode], i)
                 #wx[mode] += mu * np.conj(err[mode, it*TrSyms+i]) * X
                 wx[mode] += mu * err[mode, it*TrSyms+i] * np.conj(X)
                 if adaptive and i > 0:
@@ -175,6 +163,26 @@ def train_equaliser(E, TrSyms, Niter, os, mu, wx, modes, adaptive, symbols,  met
 ######################################################
 # Error functions
 ######################################################
+def _complex_error(code, Xest, symbs, i):
+    if code == 0:
+        return mcma_error(Xest, symbs, i)
+    elif code == 1:
+        return sgncma_error(Xest, symbs, i)
+    elif code == 2:
+        return cma2_error(Xest, symbs, i)
+    elif code == 3:
+        return sbd_error(Xest, symbs, i)
+    elif code == 4:
+        return rde_error(Xest, symbs, i)
+    elif code == 5:
+        return mrde_error(Xest, symbs, i)
+    elif code == 6:
+        return mddma_error(Xest, symbs, i)
+    elif code == 7:
+        return ddlms_error(Xest, symbs, i)
+    else:
+        return sbd_data_error(Xest, symbs, i)
+
 def cma_error(Xest, s1, i):
     d = s1[0].real - abs(Xest)**2
     return d*Xest
