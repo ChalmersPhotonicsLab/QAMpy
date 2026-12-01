@@ -63,6 +63,7 @@ def ber_vs_evm_qam(evm_dB, M):
     ----
     The EVM in dB is defined as $EVM(dB) = 10 \log_{10}{P_{error}/P_{reference}}$ (see e.g. Wikipedia) this is different to the percentage EVM which is defined as the RMS value i.e. $EVM(\%)=\sqrt{1/N \sum^N_{j=1} [(I_j-I_{j,0})^2 + (Q_j -Q_{j,0})^2]} $ so there is a difference of a power 2. So to get the same plot as in _[1] we need to enter the log of EVM^2
     """
+    assert M > 2, "Calculation is incorrect for BPSK, need to be at least QPSK"
     L = np.sqrt(M)
     evm = dB2lin(evm_dB)
     ber = 2 * (1-1/L) / np.log2(L) * q_function(np.sqrt(3 * np.log2(L) / (L ** 2 - 1) * (2 / (evm * np.log2(M)))))
@@ -92,7 +93,7 @@ def ber_vs_es_over_n0_qam(snr, M):
     ----------
     ...[3] Shafik, R. (2006). On the extended relationships among EVM, BER and SNR as performance metrics. In Conference on Electrical and Computer Engineering (p. 408). Retrieved from http://ieeexplore.ieee.org/xpls/abs_all.jsp?arnumber=4178493
     """
-    L = np.sqrt(M)
+    L = 2 if M == 2 else np.sqrt(M)
     ber = 2 * (1-1/L) / np.log2(L) * q_function(np.sqrt(3 * np.log2(L) / (L ** 2 - 1) * (2 * snr / np.log2(M))))
     return ber
 
