@@ -32,7 +32,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pypa/cibuildwheel@v3   # builds one wheel per supported CPython
+      - uses: pypa/cibuildwheel@v3.4.1   # builds one wheel per supported CPython
         env:
           CIBW_ARCHS_WINDOWS: AMD64  # add "ARM64" if you need it
           CIBW_ARCHS_LINUX: x86_64   # add "aarch64" (needs QEMU) if you need it
