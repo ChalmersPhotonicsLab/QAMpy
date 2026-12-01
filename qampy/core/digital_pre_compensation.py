@@ -176,8 +176,9 @@ def cal_lut(tx_sig, rx_sig, ref_sym, mem_len=3, idx_data=None, real_ptrns=True):
         N = int(M**mem_len)
         idx_I = find_sym_patterns(tx_sig.real, ref_sym_I, mem_len)
         idx_Q = find_sym_patterns(tx_sig.imag, ref_sym_Q, mem_len)
-        idx_I = np.copy(idx_I[idx]) # copy to avoid pythran errors
-        idx_Q = np.copy(idx_Q[idx])
+        # copy to avoid pythran errors; int64 as numpy<2 on Windows defaults to int32
+        idx_I = np.array(idx_I[idx], dtype=np.int64)
+        idx_Q = np.array(idx_Q[idx], dtype=np.int64)
         ea = pythran_dsp.cal_lut_avg(np.copy(err[idx_data]), idx_I, idx_Q, N)
         return ea, idx_I, idx_Q
     else:
@@ -186,6 +187,6 @@ def cal_lut(tx_sig, rx_sig, ref_sym, mem_len=3, idx_data=None, real_ptrns=True):
         N = int(M**mem_len)
         idx_c = find_sym_patterns(tx_sig, ref_sym_c, mem_len)
         L =np.count_nonzero(idx_data)
-        idx_c = np.copy(idx_c[idx])
+        idx_c = np.array(idx_c[idx], dtype=np.int64)
         ea = pythran_dsp.cal_lut_avg(np.copy(err[idx_data]), idx_c, idx_c, N)
         return ea, idx_c, idx_c

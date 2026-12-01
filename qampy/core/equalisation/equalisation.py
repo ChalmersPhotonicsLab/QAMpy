@@ -165,19 +165,20 @@ def apply_filter(E, os, wxy, method="pyt", modes=None):
     """
     E = np.copy(E) # pythran requires non-reshaped arrays, copy to make sure they are
     wxy = np.copy(wxy)
+    # int64: pythran 'int' is 64 bit, numpy<2 defaults to 32 bit ints on Windows
     if modes is None:
-        modes = np.arange(wxy.shape[0])
+        modes = np.arange(wxy.shape[0], dtype=np.int64)
     else:
-        modes = np.copy(np.atleast_1d(modes))
+        modes = np.array(np.atleast_1d(modes), dtype=np.int64)
     nmodes = modes.shape[0]
     if method == "py":
         return apply_filter_py(E, os, wxy)
     elif method == "pyt":
         if np.iscomplexobj(E) and np.iscomplexobj(wxy):
-            return pythran_equalisation.apply_filter_to_signal(E, os, wxy, modes)
+            return pythran_equalisation.apply_filter_to_signal(E, int(os), wxy, modes)
         elif np.iscomplexobj(E):
             E  = _convert_sig_to_real(E)
-        Etmp = pythran_equalisation.apply_filter_to_signal(E, os, wxy, modes)
+        Etmp = pythran_equalisation.apply_filter_to_signal(E, int(os), wxy, modes)
         if E.itemsize == 8:
             return _convert_sig_to_cmplx(Etmp, nmodes, np.complex128(1j))
         elif E.itemsize == 4:
@@ -551,6 +552,9 @@ def equalise_signal(E, os, mu, M, wxy=None, Ntaps=None, TrSyms=None, Niter=1, me
     if TrSyms is None:
         TrSyms = _cal_training_symbol_len(os, Ntaps, E.shape[-1])
     symbols = _reshape_symbols(symbols, method, M, E.dtype, nmodes)
+    # pythran 'int' is 64 bit, numpy<2 defaults to 32 bit ints on Windows
+    modes = np.asarray(modes, dtype=np.int64)
+    TrSyms, Niter, os = int(TrSyms), int(Niter), int(os)
     if method in REAL_VALUED:
         err, wxy, mu = pythran_equalisation.train_equaliser_realvalued(E, TrSyms, Niter, os, mu, wxy, modes, adaptive_stepsize, symbols.copy(), method[:-5]) # copies are needed because pythran has problems with reshaped arrays
     else:

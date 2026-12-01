@@ -54,7 +54,8 @@ def make_prbs_extXOR(order, nbits, seed=None):
             seed = utils.bool2bin(seed)
         except TypeError:
             seed = seed
-    out = prbs_ext(seed, np.array(tapdict[order]), order, nbits)
+    # pythran 'int' is 64 bit; numpy<2 defaults to 32 bit ints on Windows
+    out = prbs_ext(int(seed), np.array(tapdict[order], dtype=np.int64), int(order), nbits)
     return out.astype(bool)
 
 
@@ -91,6 +92,6 @@ def make_prbs_intXOR(order, nbits, seed=None):
             seed = utils.bool2bin(seed)
         except TypeError:
             seed = seed
-    out = prbs_int(seed, masks[order], nbits)
+    out = prbs_int(int(seed), int(masks[order]), int(nbits))
     return out.astype(bool)
 

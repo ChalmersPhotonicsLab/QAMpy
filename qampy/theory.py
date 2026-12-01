@@ -307,7 +307,7 @@ def cal_gmi(M, snr, N=10**3):
     snr_lin = 10**(snr/10)
     gmi = np.zeros_like(snr_lin)
     for i in range(snr.size):
-        gmi[i] = cal_gmi_mc(syms, snr_lin[i], N, btx)
+        gmi[i] = cal_gmi_mc(syms, snr_lin[i], int(N), btx)
     return gmi
 
 def sim_mi_mc(symbols, snr, N):

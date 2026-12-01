@@ -121,7 +121,7 @@ def bool2bin(x):
     x = np.asarray(x, dtype=bool)
     y = 0
     for i, j in enumerate(x):
-        y += j << i
+        y += int(j) << i
     return y
 
 

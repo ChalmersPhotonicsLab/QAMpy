@@ -146,7 +146,7 @@ def bps(E, Mtestangles, symbols, N, method="pyt", **kwargs):
     Ew = np.atleast_2d(E).astype(E.dtype)
     ph = []
     for i in range(Ew.shape[0]):
-        idx =  bps_fct(Ew[i], angles, symbols, N)
+        idx =  bps_fct(Ew[i], angles, symbols, int(N))
         ph.append(select_angles(np.copy(angles), idx.astype(int)))
     ph = np.asarray(ph, dtype=dtype)
     # ignore the phases outside the averaging window
@@ -273,11 +273,11 @@ def bps_twostage(E, Mtestangles, symbols, N , B=4, method="pyt", **kwargs):
     Ew = np.atleast_2d(E)
     ph_out = []
     for i in range(Ew.shape[0]):
-        idx =  bps_fct(np.copy(Ew[i]), angles, symbols, N, **kwargs)
+        idx =  bps_fct(np.copy(Ew[i]), angles, symbols, int(N), **kwargs)
         ph = select_angles(np.copy(angles), idx)
         b = np.linspace(-B/2, B/2, B)
         phn = (ph[:,np.newaxis] + b[np.newaxis,:]/(B*Mtestangles)*np.pi/2).astype(E.real.dtype)
-        idx2 = bps_fct(np.copy(Ew[i]), phn, symbols, N, **kwargs)
+        idx2 = bps_fct(np.copy(Ew[i]), phn, symbols, int(N), **kwargs)
         phf = select_angles(np.copy(phn), idx2)
         ph_out.append(np.unwrap(phf*4, discont=np.pi*4/4)/4)
     ph_out = np.asarray(ph_out, dtype=E.real.dtype)
