@@ -8,19 +8,6 @@ import numpy as np
 from pythran.dist import PythranExtension, PythranBuildExt
 import platform
 
-def read(rel_path):
-    here = path.abspath(path.dirname(__file__))
-    with open(path.join(here, rel_path), 'r') as fp:
-        return fp.read()
-
-def get_version(rel_path):
-    for line in read(rel_path).splitlines():
-        if line.startswith('__version__'):
-            delim = '"' if '"' in line else "'"
-            return line.split(delim)[1]
-    else:
-        raise RuntimeError("Unable to find version string.")
-
 
 COMPILER_ARGS_PYT = ["-O3", "-ffast-math",
                      "-funroll-loops",
@@ -105,15 +92,12 @@ else:
 
 here = path.abspath(path.dirname(__file__))
 name = "qampy"
-version = get_version("qampy/__init__.py")
 
 setup(
     name=name,
 
-    # Versions should comply with PEP440.  For a discussion on single-sourcing
-    # the version across setup.py and the project code, see
-    # https://packaging.python.org/en/latest/single_source_version.html
-    version=version,
+    # The version is set by setuptools-scm from git tags, see
+    # [tool.setuptools_scm] in pyproject.toml.
 
     description='A python based package of communications qampy tools',
     long_description=None,
