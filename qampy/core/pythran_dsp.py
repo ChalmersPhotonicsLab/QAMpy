@@ -12,8 +12,7 @@ def cal_exp_sum(sym , syms, z, sigma):
                               abs(sym-syms[i])**2))
     return out
 
-#we need to use this version because of #1133 which made argmin significantly slower
-def det_symbol(X, symbs):
+def _det_symbol(X, symbs):
     """Nearest symbol to X: returns (symbol, squared distance, index)."""
     d0 = 1000.
     idx = 0
@@ -82,7 +81,7 @@ def bps(E, testangles, symbols, N):
             ph_idx = 0
         for j in range(Ntestangles):
             tmp = E[i] * comp[ph_idx, j]
-            s, dtmp, _ = det_symbol(tmp, symbols)
+            s, dtmp, _ = _det_symbol(tmp, symbols)
             if dtmp < dists[i, j]:
                 dists[i, j] = dtmp
     return select_angle_index(dists, 2*N)
@@ -206,7 +205,7 @@ def _gmi_mc_sum(symbols, snr, z, bit_map, nbits):
     for k in range(nbits):
         for b in range(2):
             for m in range(Mh):
-                imin = det_symbol(bit_map[k, m, b], symbols)[2]
+                imin = _det_symbol(bit_map[k, m, b], symbols)[2]
                 idx[k, m, b] = imin
                 bitv[k, imin] = b
     gmi = 0.
