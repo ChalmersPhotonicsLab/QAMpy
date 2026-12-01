@@ -32,6 +32,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # pythran needs clang-cl on Windows. The runner's preinstalled LLVM is
+      # older than the MSVC STL accepts (STL1000: "expected Clang 22 or newer").
+      - name: Install LLVM 22 (Windows)
+        if: runner.os == 'Windows'
+        run: choco upgrade llvm --version=22.1.8 --allow-downgrade -y --no-progress
       - uses: pypa/cibuildwheel@v3.4.1   # builds one wheel per supported CPython
         env:
           CIBW_ARCHS_WINDOWS: AMD64  # add "ARM64" if you need it
