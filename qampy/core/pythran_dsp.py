@@ -14,13 +14,16 @@ def cal_exp_sum(sym , syms, z, sigma):
 
 #we need to use this version because of #1133 which made argmin significantly slower
 def det_symbol(X, symbs):
+    """Nearest symbol to X: returns (symbol, squared distance, index)."""
     d0 = 1000.
+    idx = 0
     for j in range(symbs.shape[0]):
         d = cabsq(X-symbs[j])
         if d < d0:
             d0 = d
             s = symbs[j]
-    return s, d0
+            idx = j
+    return s, d0, idx
 
 
 def select_angle_index(x, N):
@@ -79,7 +82,7 @@ def bps(E, testangles, symbols, N):
             ph_idx = 0
         for j in range(Ntestangles):
             tmp = E[i] * comp[ph_idx, j]
-            s, dtmp = det_symbol(tmp, symbols)
+            s, dtmp, _ = det_symbol(tmp, symbols)
             if dtmp < dists[i, j]:
                 dists[i, j] = dtmp
     return select_angle_index(dists, 2*N)
@@ -183,20 +186,48 @@ def cal_gmi_mc(symbols, snr, ns, bit_map):
     nbits = int(np.log2(M))
     assert bit_map.shape[0] >= nbits, "bit map must have entry for each bit"
     assert bit_map.shape[2] == 2, "bit map must have 0 and 1 bit entry"
-    gmi = 0
     z = np.sqrt(1/snr)*(np.random.randn(ns) +
                         1j*np.random.randn(ns))/np.sqrt(2)
-    # Parallelise only over the (large) noise-sample loop; collapse(3) with a
+    return nbits - _gmi_mc_sum(symbols, snr, z, bit_map, nbits)/(M*ns)
+
+def _gmi_mc_sum(symbols, snr, z, bit_map, nbits):
+    # For each noise sample z[l] and transmitted symbol s_i the GMI needs
+    #   log2( sum_j E_ij / sum_{j: bit_k(j) == bit_k(i)} E_ij )   for every bit k,
+    # with E_ij = exp(-snr*(2 Re(z (s_i - s_j)) + |s_i - s_j|^2)).
+    # Computing the row E_i. once and reusing it for the numerator and all
+    # nbits denominators avoids recomputing the same exponentials
+    # 1.5*nbits times.
+    M = symbols.size
+    Mh = bit_map.shape[1]
+    # idx[k, m, b]: index into symbols of bit_map[k, m, b]
+    # bitv[k, i]: value of bit k of symbols[i]
+    idx = np.zeros((nbits, Mh, 2), dtype=np.int64)
+    bitv = np.zeros((nbits, M), dtype=np.int64)
+    for k in range(nbits):
+        for b in range(2):
+            for m in range(Mh):
+                imin = det_symbol(bit_map[k, m, b], symbols)[2]
+                idx[k, m, b] = imin
+                bitv[k, imin] = b
+    gmi = 0.
+    # Parallelise only over the (large) noise-sample loop; collapse() with a
     # reduction triggers an internal compiler error in older GCC (manylinux).
     #omp parallel for reduction(+:gmi)
-    for l in range(ns):
-        for k in range(nbits):
-            for b in range(2):
-                for sym in bit_map[k, :, b]:
-                    nom = cal_exp_sum(sym, symbols, z[l], snr)
-                    denom = cal_exp_sum(sym, bit_map[k, :, b], z[l], snr)
-                    gmi += np.log2(nom/denom)
-    return nbits-gmi/(M*ns)
+    for l in range(z.size):
+        row = np.empty(M)
+        for i in range(M):
+            nom = 0.
+            for j in range(M):
+                d = symbols[i] - symbols[j]
+                row[j] = np.exp(-snr*(2*np.real(z[l]*d) + abs(d)**2))
+                nom += row[j]
+            for k in range(nbits):
+                b = bitv[k, i]
+                denom = 0.
+                for m in range(Mh):
+                    denom += row[idx[k, m, b]]
+                gmi += np.log2(nom/denom)
+    return gmi
 
 #pythran export cal_lut_avg(complex128[], int[], int[], int)
 #pythran export cal_lut_avg(complex64[], int[], int[], int)
