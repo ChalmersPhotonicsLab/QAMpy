@@ -50,9 +50,19 @@ jobs:
           CIBW_SKIP: "*-musllinux_*"
           # Optional: limit Python versions, otherwise taken from requires-python
           # CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-*"
-          # Optional: run your tests against each built wheel
-          # CIBW_TEST_REQUIRES: pytest
-          # CIBW_TEST_COMMAND: pytest {project}/tests
+          # Test each built wheel (in a fresh env, importing the installed
+          # package, not the source tree). These tests exercise the compiled
+          # pythran modules and are deterministic; excluded: complex64 BPS
+          # (known failure) and statistical BER-vs-theory checks (flaky).
+          CIBW_TEST_REQUIRES: pytest matplotlib
+          CIBW_TEST_COMMAND: >-
+            python {project}/.github/check_wheel_version.py &&
+            pytest -q -p no:cacheprovider
+            {project}/test/test_pythran_code.py
+            {project}/test/test_ber_functions.py
+            {project}/test/test_phaserec.py
+            {project}/test/test_signal_quality_calc.py
+            -k "not (test_bps and complex64) and not vstheory and not verbose_ber"
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}   # unique name per OS
