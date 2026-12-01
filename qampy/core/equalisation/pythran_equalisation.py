@@ -68,9 +68,10 @@ def apply_filter_to_signal(E, os, wx, modes=None):
     L = E.shape[1]
     N = (L-Ntaps+1)//os
     output  = np.zeros((nmodes, N), dtype=E.dtype)
-    #omp parallel for collapse(2)
-    for j in range(nmodes):
-        for i in range(N):
+    # No collapse(2): it triggers internal compiler errors in GCC with OpenMP.
+    #omp parallel for
+    for i in range(N):
+        for j in range(nmodes):
             Xest = apply_filter(E[:, i*os:i*os+Ntaps], wx[modes[j]])
             output[j, i] = Xest
     return output

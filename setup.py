@@ -2,6 +2,7 @@ from setuptools import setup, find_packages
 # To use a consistent encoding
 from codecs import open
 from os import path
+import os
 import sys
 import numpy as np
 from pythran.dist import PythranExtension, PythranBuildExt
@@ -21,11 +22,15 @@ def get_version(rel_path):
         raise RuntimeError("Unable to find version string.")
 
 
-COMPILER_ARGS_PYT = ["-O3", "-ffast-math", "-march=native",
+COMPILER_ARGS_PYT = ["-O3", "-ffast-math",
                      "-funroll-loops",
                       "-fopenmp", "-fno-math-errno", "-w",
                       "-fvisibility=hidden", "-fno-wrapv", "-DUSE_XSIMD",
                      "-DNDEBUG", "-finline-limit=100000"]
+# -march=native produces binaries that only run on CPUs like the build machine,
+# so leave it out for redistributable wheels (cibuildwheel sets CIBUILDWHEEL=1).
+if not os.environ.get("CIBUILDWHEEL"):
+    COMPILER_ARGS_PYT += ["-march=native"]
 # SSE not available on non-x86
 if platform.machine() == "x86_64":
     COMPILER_ARGS_PYT += ["-mfpmath=sse"]

@@ -97,7 +97,7 @@ def soft_l_value_demapper(rx_symbs, num_bits, snr, bits_map):
     N = rx_symbs.shape[0]
     L_values = np.zeros((N, num_bits))
     k = bits_map.shape[1]
-    #omp parallel for collapse(2)
+    #omp parallel for
     for symb in range(N):
         for bit in range(num_bits):
             L_values[symb, bit] = cal_l_values(bits_map[bit,:,:], rx_symbs[symb], snr)
@@ -123,7 +123,7 @@ def soft_l_value_demapper_minmax(rx_symbs, num_bits, snr, bits_map):
     N = rx_symbs.shape[0]
     L_values = np.zeros((N, num_bits))
     k = bits_map.shape[1]
-    #omp parallel for collapse(2)
+    #omp parallel for
     for symb in range(N):
         for bit in range(num_bits):
             tmp, tmp2 = find_minmax(bits_map[bit,:,:], rx_symbs[symb])
@@ -186,10 +186,12 @@ def cal_gmi_mc(symbols, snr, ns, bit_map):
     gmi = 0
     z = np.sqrt(1/snr)*(np.random.randn(ns) +
                         1j*np.random.randn(ns))/np.sqrt(2)
-    #omp parallel for collapse(3) reduction(+:gmi)
-    for k in range(nbits):
-        for b in range(2):
-            for l in range(ns):
+    # Parallelise only over the (large) noise-sample loop; collapse(3) with a
+    # reduction triggers an internal compiler error in older GCC (manylinux).
+    #omp parallel for reduction(+:gmi)
+    for l in range(ns):
+        for k in range(nbits):
+            for b in range(2):
                 for sym in bit_map[k, :, b]:
                     nom = cal_exp_sum(sym, symbols, z[l], snr)
                     denom = cal_exp_sum(sym, bit_map[k, :, b], z[l], snr)
@@ -290,9 +292,9 @@ def cal_mi_mc(noise, symbols, N0):
     M = symbols.size
     L = noise.size
     mi_out = 0
-    #omp parallel for reduction(+:mi_out) collapse(2)
-    for i in range(M):
-        for l in range(L):
+    #omp parallel for reduction(+:mi_out)
+    for l in range(L):
+        for i in range(M):
             tmp = 0
             for j in range(M):
                 tmp += np.exp(-(abs(symbols[i] - symbols[j])**2 + 2*np.real((symbols[i]-symbols[j])*noise[l]))/N0)
