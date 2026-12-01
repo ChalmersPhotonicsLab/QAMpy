@@ -30,10 +30,10 @@ def apply_filter(E, wx):
             Xest += E[k, i]*wx[k,i]
     return Xest
 
-#pythran export apply_filter_to_signal(float64[:,:], int, float64[:,:,:], int[:] or None)
-#pythran export apply_filter_to_signal(float32[:,:], int, float32[:,:,:], int[:] or None)
-#pythran export apply_filter_to_signal(complex128[:,:], int, complex128[:,:,:], int[:] or None)
-#pythran export apply_filter_to_signal(complex64[:,:], int, complex64[:,:,:], int[:] or None)
+#pythran export apply_filter_to_signal(float64[:,:], int, float64[:,:,:], int64[:] or None)
+#pythran export apply_filter_to_signal(float32[:,:], int, float32[:,:,:], int64[:] or None)
+#pythran export apply_filter_to_signal(complex128[:,:], int, complex128[:,:,:], int64[:] or None)
+#pythran export apply_filter_to_signal(complex64[:,:], int, complex64[:,:,:], int64[:] or None)
 def apply_filter_to_signal(E, os, wx, modes=None):
     """
     Apply a filter to a signal 
@@ -76,8 +76,8 @@ def apply_filter_to_signal(E, os, wx, modes=None):
             output[j, i] = Xest
     return output
 
-#pythran export train_equaliser_realvalued(float32[][], int, int, int, float32, float32[][][], int[], bool, float32[][], str)
-#pythran export train_equaliser_realvalued(float64[][], int, int, int, float64, float64[][][], int[], bool, float64[][], str)
+#pythran export train_equaliser_realvalued(float32[][], int, int, int, float32, float32[][][], int64[], bool, float32[][], str)
+#pythran export train_equaliser_realvalued(float64[][], int, int, int, float64, float64[][][], int64[], bool, float64[][], str)
 def train_equaliser_realvalued(E, TrSyms, Niter, os, mu, wx, modes, adaptive, symbols,  method):
     if method == "cma":
         errorfct = cma_error_real
@@ -126,8 +126,8 @@ def dd_data_error_real(Xest, symbs, i):
     return dist*abs(symbol)
 
 
-#pythran export train_equaliser(complex128[][], int, int, int, float64, complex128[][][], int[], bool, complex128[][], str)
-#pythran export train_equaliser(complex64[][], int, int, int, float32, complex64[][][], int[], bool, complex64[][], str)
+#pythran export train_equaliser(complex128[][], int, int, int, float64, complex128[][][], int64[], bool, complex128[][], str)
+#pythran export train_equaliser(complex64[][], int, int, int, float32, complex64[][][], int64[], bool, complex64[][], str)
 def train_equaliser(E, TrSyms, Niter, os, mu, wx, modes, adaptive, symbols,  method):
     # Dispatch via an integer code instead of storing the error function in a
     # variable or dict: pythran 0.19 drops an alternative from the resulting

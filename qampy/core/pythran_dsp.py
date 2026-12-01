@@ -132,8 +132,8 @@ def soft_l_value_demapper_minmax(rx_symbs, num_bits, snr, bits_map):
             L_values[symb,bit] = snr*(tmp2-tmp)
     return L_values
 
-#pythran export select_angles(float64[][], int[])
-#pythran export select_angles(float32[][], int[])
+#pythran export select_angles(float64[][], int64[])
+#pythran export select_angles(float32[][], int64[])
 #pythran export select_angles(float64[][], int32[])
 #pythran export select_angles(float32[][], int32[])
 def select_angles(angles, idx):
@@ -154,7 +154,7 @@ def select_angles(angles, idx):
             anglesn[i] = angles[0, idx[i]]
     return anglesn
 
-#pythran export prbs_ext(int, int[], int, int)
+#pythran export prbs_ext(int, int64[], int, int)
 def prbs_ext(seed, taps, nbits, N):
     out = np.zeros(N, dtype=np.uint8)
     sr = seed
@@ -228,8 +228,8 @@ def _gmi_mc_sum(symbols, snr, z, bit_map, nbits):
                 gmi += np.log2(nom/denom)
     return gmi
 
-#pythran export cal_lut_avg(complex128[], int[], int[], int)
-#pythran export cal_lut_avg(complex64[], int[], int[], int)
+#pythran export cal_lut_avg(complex128[], int64[], int64[], int)
+#pythran export cal_lut_avg(complex64[], int64[], int64[], int)
 def cal_lut_avg(err, idx_I, idx_Q,  N):
     """
     Calculate average pattern lookup tables. This looks at all the patterns for the In-phase and

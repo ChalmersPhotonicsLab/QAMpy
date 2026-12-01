@@ -54,7 +54,7 @@ def make_prbs_extXOR(order, nbits, seed=None):
             seed = utils.bool2bin(seed)
         except TypeError:
             seed = seed
-    # pythran 'int' is 64 bit; numpy<2 defaults to 32 bit ints on Windows
+    # integer arrays are exported as int64 (default ints differ by OS/numpy version)
     out = prbs_ext(int(seed), np.array(tapdict[order], dtype=np.int64), int(order), nbits)
     return out.astype(bool)
 

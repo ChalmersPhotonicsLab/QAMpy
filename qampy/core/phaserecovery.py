@@ -147,7 +147,7 @@ def bps(E, Mtestangles, symbols, N, method="pyt", **kwargs):
     ph = []
     for i in range(Ew.shape[0]):
         idx =  bps_fct(Ew[i], angles, symbols, int(N))
-        ph.append(select_angles(np.copy(angles), idx.astype(int)))
+        ph.append(select_angles(np.copy(angles), idx.astype(np.int64)))
     ph = np.asarray(ph, dtype=dtype)
     # ignore the phases outside the averaging window
     # better to use normal unwrap instead of fancy tricks

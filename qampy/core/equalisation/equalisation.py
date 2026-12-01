@@ -165,7 +165,7 @@ def apply_filter(E, os, wxy, method="pyt", modes=None):
     """
     E = np.copy(E) # pythran requires non-reshaped arrays, copy to make sure they are
     wxy = np.copy(wxy)
-    # int64: pythran 'int' is 64 bit, numpy<2 defaults to 32 bit ints on Windows
+    # integer arrays are exported as int64 (default ints differ by OS/numpy version)
     if modes is None:
         modes = np.arange(wxy.shape[0], dtype=np.int64)
     else:
@@ -552,7 +552,7 @@ def equalise_signal(E, os, mu, M, wxy=None, Ntaps=None, TrSyms=None, Niter=1, me
     if TrSyms is None:
         TrSyms = _cal_training_symbol_len(os, Ntaps, E.shape[-1])
     symbols = _reshape_symbols(symbols, method, M, E.dtype, nmodes)
-    # pythran 'int' is 64 bit, numpy<2 defaults to 32 bit ints on Windows
+    # integer arrays are exported as int64 (default ints differ by OS/numpy version)
     modes = np.asarray(modes, dtype=np.int64)
     TrSyms, Niter, os = int(TrSyms), int(Niter), int(os)
     if method in REAL_VALUED:
