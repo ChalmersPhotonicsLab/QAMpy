@@ -90,6 +90,13 @@ def find_sequence_offset_complex(x, y):
         y array possibly rotated to correct 1.j**i for complex arrays
     ii : integer
         power for complex rotation angle 1.j**ii
+    acm : float or array_like
+        Selected real correlation for complex data, or full correlation for real data.
+
+    Raises
+    ------
+    DataSyncError
+        If complex data has no positive finite correlation peak.
     """
     acm = 0.
     if not np.iscomplexobj(x) and not np.iscomplexobj(y):
@@ -97,12 +104,15 @@ def find_sequence_offset_complex(x, y):
         return idx, y, 0, acm
     for i in range(4):
         rx = y * 1.j ** i
-        idx, ac = find_sequence_offset(x, rx, show_cc=True)
-        act = ac.real.max()
-        if act > acm:
+        _, ac = find_sequence_offset(x, rx, show_cc=True)
+        peak = ac.real.argmax()
+        act = ac.real[peak]
+        if np.isfinite(act) and act > acm:
             ii = i
-            ix = idx
+            ix = peak - (len(y) - 1)
             acm = act
+    if acm <= 0:
+        raise DataSyncError("No positive finite correlation peak found")
     return ix, y * 1.j ** ii, ii, acm
 
 def sync_and_adjust(data_tx, data_rx, adjust="tx"):
